@@ -3,6 +3,7 @@ from agents import Agent, Runner
 from agents.decorators import tool
 import pandas as pd
 import os
+from openai.types.responses import ResponseTextDeltaEvent
 
 from dotenv import load_dotenv
 load_dotenv()
@@ -90,11 +91,15 @@ agent = Agent(
 )
 
 async def main():
-    result = await Runner.run(
+
+    result = Runner.run_streamed(
         agent,
-        "Create a schedule based on the available patients.",
+        input="Create a schedule based on the available patients.",
     )
-    print(result.final_output)
+    
+    async for event in result.stream_events():
+        if event.type == "raw_response_event" and isinstance(event.data, ResponseTextDeltaEvent):
+            print(event.data.delta, end="", flush=True)
 
 if __name__ == "__main__":
     asyncio.run(main())
